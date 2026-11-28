@@ -288,14 +288,40 @@ jobs:
           }
           SH
           cat > "$RUNNER_TEMP/instantane.sh" <<'SH'
+          # tuer_essai : tue TOUS les processus de l utilisateur isole. Un seul pkill ne suffit pas (un fork en boucle y echappe) :
+          # on fige (STOP) puis on tue (KILL), en boucle, jusqu a ce que plus aucun processus ne reste ; sinon echec. A appeler avant
+          # TOUTE operation root sur /srv/essai.
+          tuer_essai() {
+            local i
+            for i in $(seq 1 20); do
+              sudo pkill -STOP -u essai || true
+              sudo pkill -KILL -u essai || true
+              if ! pgrep -u essai > /dev/null 2>&1; then return 0; fi
+              sleep 1
+            done
+            echo "::error::Des processus de l'utilisateur isole ne peuvent pas etre tues."
+            exit 1
+          }
+          # restaurer_essai : remet la copie du modele dans le dernier etat bon (l espace de travail) DANS UN DOSSIER NEUF, pour qu un
+          # lien symbolique pose par le modele ne fasse jamais ecrire root hors du bac a sable.
+          restaurer_essai() {
+            tuer_essai
+            sudo rm -rf /srv/essai-old
+            sudo mv /srv/essai /srv/essai-old
+            sudo install -d -o root -g root -m 700 /srv/essai
+            sudo rsync -a --delete --no-owner --no-group --no-devices --no-specials --exclude=/.git --exclude=node_modules "$GITHUB_WORKSPACE/" /srv/essai/
+            if sudo test -d /srv/essai-old/node_modules && ! sudo test -L /srv/essai-old/node_modules; then sudo mv /srv/essai-old/node_modules /srv/essai/node_modules; fi
+            # .git : jamais repris de la copie du modele, recopie neuve depuis l espace de travail de confiance.
+            sudo cp -a "$GITHUB_WORKSPACE/.git" /srv/essai/.git
+            sudo chown -R essai:essai /srv/essai
+            sudo rm -rf /srv/essai-old
+          }
           # instantane <sortie_patch> : reprend la copie du modele dans l espace de travail et ecrit le correctif (sans usermod -L).
           # .git et les dependances installees et non suivies (node_modules) ne sont ni ecrases ni effaces. Liens, peripheriques et tubes
           # ne sont pas suivis comme fichiers speciaux ; un lien symbolique ou un sous-module est refuse.
-          instantane() {
+          instantane_corps() {
             # Plus aucun processus ni tache de l utilisateur isole ne peut toucher la copie pendant la reprise.
-            sudo pkill -KILL -u essai || true
-            sleep 1
-            sudo pkill -KILL -u essai || true
+            tuer_essai
             sudo crontab -r -u essai 2>/dev/null || true
             sudo chown root:root /srv/essai
             sudo chmod 700 /srv/essai
@@ -313,6 +339,10 @@ jobs:
               git -c core.fsmonitor=false -c core.hooksPath=/dev/null diff --cached --binary --full-index --no-renames HEAD > "$1"
             ) || return 1
             sudo chown essai:essai /srv/essai
+          }
+          # instantane : sans aucune cle dans l environnement des commandes (git, rsync, sudo).
+          instantane() {
+            ( unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN KIMI_API_KEY DEEPSEEK_API_KEY; instantane_corps "$@" )
           }
           SH
           source "$RUNNER_TEMP/codeur.sh"
@@ -463,14 +493,13 @@ jobs:
           NB=0
           CORR=0
           restaurer() {
-            sudo rsync -a --delete --no-owner --no-group --exclude=/.git --exclude=node_modules "$GITHUB_WORKSPACE/" /srv/essai/ || true
-            sudo chown -R essai:essai /srv/essai || true
+            restaurer_essai || return 1
             : > "$D/boucle-etat-bon"
           }
           terminer() {
             set +e
             node "$J" bilan "$D" "$NOM" "$RELECTEUR" "$ARRET" "$NB"
-            sudo pkill -KILL -u essai
+            tuer_essai
             # Sortie en pleine correction : retour au dernier etat bon (l'espace de travail).
             if [ "$CORR" = "1" ]; then restaurer; fi
             return 0
@@ -505,9 +534,7 @@ jobs:
             lancer_relecteur "$RUNNER_TEMP/prompt-r$t.txt" "$D/relecture-$t.json"
             CODE=$?
             set -e
-            sudo pkill -KILL -u essai || true
-            sleep 1
-            sudo pkill -KILL -u essai || true
+            tuer_essai
             if [ "$CODE" -ne 0 ]; then ARRET=relecteur_echoue; break; fi
             # Validation du verdict : seuls un code fixe et un nombre sont affiches.
             LIGNE=$(node "$J" valider "$D/relecture-$t.json" "$D/verdict-$t.json" "$RUNNER_TEMP/sobres-$t.txt" "$NON") || { ARRET=verdict_illisible; break; }
@@ -531,13 +558,11 @@ jobs:
             lancer_codeur "$RUNNER_TEMP/prompt-c$t.txt" "$(( 10#$MAX_TOURS < 40 ? 10#$MAX_TOURS : 40 ))" "$D/correction-$t.json"
             CODE=$?
             set -e
-            sudo pkill -KILL -u essai || true
-            sleep 1
-            sudo pkill -KILL -u essai || true
+            tuer_essai
             if [ "$CODE" -ne 0 ]; then restaurer; CORR=0; ARRET=correction_echouee; break; fi
+            CORR=0
             instantane "$D/patch-$t.patch"
             : > "$D/boucle-etat-bon"
-            CORR=0
             if cmp -s "$D/patch-$t.patch" "$D/patch-$P.patch"; then ARRET=sans_progres; break; fi
           done
           if [ "$ARRET" = "interrompu" ]; then ARRET=tours_max; fi
@@ -568,11 +593,7 @@ jobs:
           # Sans etat-0, aucun instantane n'a eu lieu : la copie est encore la sortie du premier passage, rien a restaurer.
           if [ "$BOUCLE" != "skipped" ] && [ -e "$RUNNER_TEMP/essai/boucle-etat-0" ] && { [ "$BOUCLE" != "success" ] || [ ! -e "$RUNNER_TEMP/essai/boucle-etat-bon" ]; }; then
             echo "::warning::Boucle de relecture interrompue : retour au dernier etat bon avant de produire le correctif."
-            sudo pkill -KILL -u essai || true
-            sleep 1
-            sudo pkill -KILL -u essai || true
-            sudo rsync -a --delete --no-owner --no-group --exclude=/.git --exclude=node_modules "$GITHUB_WORKSPACE/" /srv/essai/
-            sudo chown -R essai:essai /srv/essai
+            restaurer_essai
           fi
           instantane "$RUNNER_TEMP/essai/essai-$NOM.patch"
           sudo chown root:root /srv/essai
