@@ -465,6 +465,7 @@ jobs:
           restaurer() {
             sudo rsync -a --delete --no-owner --no-group --exclude=/.git --exclude=node_modules "$GITHUB_WORKSPACE/" /srv/essai/ || true
             sudo chown -R essai:essai /srv/essai || true
+            : > "$D/boucle-etat-bon"
           }
           terminer() {
             set +e
@@ -477,6 +478,9 @@ jobs:
           trap terminer EXIT
           # Dernier etat bon = l'espace de travail apres cet instantane.
           instantane "$D/patch-0.patch"
+          # Marqueurs : etat-0 = un etat bon existe dans l'espace de travail ; etat-bon = /srv/essai est cet etat (absent pendant une correction).
+          : > "$D/boucle-etat-0"
+          : > "$D/boucle-etat-bon"
           for t in $(seq 1 "$RELECTURE"); do
             NB=$t
             P=$((t - 1))
@@ -522,6 +526,7 @@ jobs:
             sudo rm -rf /home/essai/.claude
             exporter_modeles "$MODELE"
             CORR=1
+            rm -f "$D/boucle-etat-bon"
             set +e
             lancer_codeur "$RUNNER_TEMP/prompt-c$t.txt" "$(( 10#$MAX_TOURS < 40 ? 10#$MAX_TOURS : 40 ))" "$D/correction-$t.json"
             CODE=$?
@@ -531,6 +536,7 @@ jobs:
             sudo pkill -KILL -u essai || true
             if [ "$CODE" -ne 0 ]; then restaurer; CORR=0; ARRET=correction_echouee; break; fi
             instantane "$D/patch-$t.patch"
+            : > "$D/boucle-etat-bon"
             CORR=0
             if cmp -s "$D/patch-$t.patch" "$D/patch-$P.patch"; then ARRET=sans_progres; break; fi
           done
@@ -549,6 +555,7 @@ jobs:
       - name: Produire le correctif
         env:
           NOM: ${{ inputs.nom }}
+          BOUCLE: ${{ steps.boucle.outcome }}
         run: |
           # Reprise des fichiers de la copie du modele (processus deja tues par l'etape de nettoyage), par la fonction instantane
           # (instantane.sh) : .git et node_modules ne sont ni ecrases ni effaces ; un lien symbolique ou un sous-module est refuse.
@@ -556,6 +563,17 @@ jobs:
           source "$RUNNER_TEMP/instantane.sh"
           sudo crontab -r -u essai 2>/dev/null || true
           sudo usermod -L essai
+          # Boucle de relecture interrompue (echec, delai) ou marqueur d'etat bon absent : la copie peut contenir une correction a
+          # moitie ecrite. On revient au dernier etat bon, que l'espace de travail contient (instantane y synchronise la copie).
+          # Sans etat-0, aucun instantane n'a eu lieu : la copie est encore la sortie du premier passage, rien a restaurer.
+          if [ "$BOUCLE" != "skipped" ] && [ -e "$RUNNER_TEMP/essai/boucle-etat-0" ] && { [ "$BOUCLE" != "success" ] || [ ! -e "$RUNNER_TEMP/essai/boucle-etat-bon" ]; }; then
+            echo "::warning::Boucle de relecture interrompue : retour au dernier etat bon avant de produire le correctif."
+            sudo pkill -KILL -u essai || true
+            sleep 1
+            sudo pkill -KILL -u essai || true
+            sudo rsync -a --delete --no-owner --no-group --exclude=/.git --exclude=node_modules "$GITHUB_WORKSPACE/" /srv/essai/
+            sudo chown -R essai:essai /srv/essai
+          fi
           instantane "$RUNNER_TEMP/essai/essai-$NOM.patch"
           sudo chown root:root /srv/essai
 
