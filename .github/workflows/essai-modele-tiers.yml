@@ -293,10 +293,11 @@ jobs:
           # TOUTE operation root sur /srv/essai.
           tuer_essai() {
             local i
+            sudo crontab -r -u essai 2>/dev/null || true
             for i in $(seq 1 20); do
               sudo pkill -STOP -u essai || true
               sudo pkill -KILL -u essai || true
-              if ! pgrep -u essai > /dev/null 2>&1; then return 0; fi
+              if ! sudo pgrep -u essai > /dev/null 2>&1; then return 0; fi
               sleep 1
             done
             echo "::error::Des processus de l'utilisateur isole ne peuvent pas etre tues."
@@ -728,7 +729,12 @@ jobs:
       - name: Appliquer le correctif
         env:
           NOM: ${{ inputs.nom }}
-        run: git apply --index --binary "$RUNNER_TEMP/essai/essai-$NOM.patch"
+        run: |
+          if [ ! -s "$RUNNER_TEMP/essai/essai-$NOM.patch" ]; then
+            echo "::error::Diff vide : rien n'a ete code."
+            exit 1
+          fi
+          git apply --index --binary "$RUNNER_TEMP/essai/essai-$NOM.patch"
 
       - name: Garde des chemins interdits
         run: |
