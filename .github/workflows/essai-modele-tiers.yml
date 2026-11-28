@@ -293,11 +293,11 @@ jobs:
           # TOUTE operation root sur /srv/essai.
           tuer_essai() {
             local i
-            sudo crontab -r -u essai 2>/dev/null || true
             for i in $(seq 1 20); do
               sudo pkill -STOP -u essai || true
+              sudo crontab -r -u essai 2>/dev/null || true
               sudo pkill -KILL -u essai || true
-              if ! sudo pgrep -u essai > /dev/null 2>&1; then return 0; fi
+              if ! sudo pgrep -u essai > /dev/null 2>&1; then sudo crontab -r -u essai 2>/dev/null || true; return 0; fi
               sleep 1
             done
             echo "::error::Des processus de l'utilisateur isole ne peuvent pas etre tues."
@@ -309,6 +309,7 @@ jobs:
             tuer_essai
             sudo rm -rf /srv/essai-old
             sudo mv /srv/essai /srv/essai-old
+            sudo chown root:root /srv/essai-old && sudo chmod 700 /srv/essai-old
             sudo install -d -o root -g root -m 700 /srv/essai
             sudo rsync -a --delete --no-owner --no-group --no-devices --no-specials --exclude=/.git --exclude=node_modules "$GITHUB_WORKSPACE/" /srv/essai/
             if sudo test -d /srv/essai-old/node_modules && ! sudo test -L /srv/essai-old/node_modules; then sudo mv /srv/essai-old/node_modules /srv/essai/node_modules; fi
