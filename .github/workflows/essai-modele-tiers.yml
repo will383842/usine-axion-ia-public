@@ -379,7 +379,7 @@ jobs:
           # passerelles/ (seul endroit autorise a parler au reseau), authentification, session, mot de passe, connexion, second code,
           # porte, reglages, opposition, proxy, instrumentation, lexique, migrations, demarrage, bases ; dans tests/ : les essais
           # des gardes, du deploiement, des bases et des fixtures de bases.
-          INTERDIT='(^|/)\.prettierrc[^/]*$|(^|/)package\.ya?ml$|(^|/)node_modules/|(^|/)prettier\.config\.[^/]*$|(^|/)\.prettierignore$|(^|/)\.editorconfig$|(^|/)\.git[^/]*|(^|/)\.dockerignore$|(^|/)(Dockerfile|docker-compose)[^/]*$|(^|/)\.env|(^|/)\.npmrc$|(^|/)\.mcp\.json$|(^|/)\.claude/|(^|/)\.husky/|(^|/)\.vscode/|(^|/)\.devcontainer/|(^|/)\.pnpmfile\.c?js$|(^|/)(AGENTS|CLAUDE)\.md$|(^|/)package\.json$|(^|/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|npm-shrinkwrap\.json|bun\.lockb?|pnpm-workspace\.yaml)$|(^|/)tsconfig[^/]*\.json$|(^|/)[^/]*\.config\.[^/]*$|^(scripts/|deploiement/|pilotage/|docs/|migrations/|bases\.source\.json$|src/passerelles/|src/auth/|src/porte/|src/reglages/|src/opposition/|src/proxy\.ts$|src/instrumentation\.ts$|src/app/api/|src/app/connexion/|src/app/reglages/|src/lib/(lexique|migrations|demarrage|jeton-session|mot-de-passe|plages-cloudflare|suite-sure|bases-copie|empreinte-bases)\.ts$|tests/(garde|deploiement/|demarrage|migrations|fixtures-bases/|porte|second-code|connexion|suite-sure|bases-|commandes-protection))|authent|auth\.|(^|/)auth/|session|secret|credential|\.pem$|\.key$|^tests/actions-serveur-gardees\.test\.ts$|^tests/contrat/|^tests/fixtures/porte-v2/|^src/contrats/porte\.ts$|^tests/arret\.test\.ts$|^src/arret/|^tests/opposition\.test\.ts$|^tests/sauvegarde\.test\.ts$|^tests/interrupteurs-[^/]*\.test\.ts$|^src/commandes/protection\.ts$|^src/(agregats|tirage)/signature\.ts$|^src/lib/base\.ts$|^src/donnees/schema\.ts$'
+          INTERDIT='(^|/)\.prettierrc[^/]*(/|$)|(^|/)package\.ya?ml(/|$)|(^|/)node_modules/|(^|/)prettier\.config\.[^/]*(/|$)|(^|/)\.prettierignore(/|$)|(^|/)\.editorconfig(/|$)|(^|/)\.git[^/]*|(^|/)\.dockerignore$|(^|/)(Dockerfile|docker-compose)[^/]*$|(^|/)\.env|(^|/)\.npmrc$|(^|/)\.mcp\.json$|(^|/)\.claude/|(^|/)\.husky/|(^|/)\.vscode/|(^|/)\.devcontainer/|(^|/)\.pnpmfile\.c?js$|(^|/)(AGENTS|CLAUDE)\.md$|(^|/)package\.json(/|$)|(^|/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|npm-shrinkwrap\.json|bun\.lockb?|pnpm-workspace\.yaml)$|(^|/)tsconfig[^/]*\.json(/|$)|(^|/)[^/]*\.config\.[^/]*(/|$)|^(scripts/|deploiement/|pilotage/|docs/|migrations/|bases\.source\.json$|src/passerelles/|src/auth/|src/porte/|src/reglages/|src/opposition/|src/proxy\.ts$|src/instrumentation\.ts$|src/app/api/|src/app/connexion/|src/app/reglages/|src/lib/(lexique|migrations|demarrage|jeton-session|mot-de-passe|plages-cloudflare|suite-sure|bases-copie|empreinte-bases)\.ts$|tests/(garde|deploiement/|demarrage|migrations|fixtures-bases/|porte|second-code|connexion|suite-sure|bases-|commandes-protection))|authent|auth\.|(^|/)auth/|session|secret|credential|\.pem$|\.key$|^tests/actions-serveur-gardees\.test\.ts$|^tests/contrat/|^tests/fixtures/porte-v2/|^src/contrats/porte\.ts$|^tests/arret\.test\.ts$|^src/arret/|^tests/opposition\.test\.ts$|^tests/sauvegarde\.test\.ts$|^tests/interrupteurs-[^/]*\.test\.ts$|^src/commandes/protection\.ts$|^src/(agregats|tirage)/signature\.ts$|^src/lib/base\.ts$|^src/donnees/schema\.ts$'
           if grep -Eiq "$INTERDIT" "$RUNNER_TEMP/touches.txt"; then
             echo "::error::Fichier(s) interdit(s) touche(s) :"; grep -Ei "$INTERDIT" "$RUNNER_TEMP/touches.txt"; exit 1
           fi
@@ -557,8 +557,16 @@ jobs:
               try { j = JSON.parse(fs.readFileSync(cfg, "utf8")); } catch (e) { j = null; }
               if (!j) process.exit(0);
               const abs = n => { const p = path.resolve(rq.resolve(n)); if (!p.startsWith(racine)) process.exit(1); return p; };
-              if (Array.isArray(j.plugins)) j.plugins = j.plugins.map(abs);
-              if (Array.isArray(j.overrides)) for (const o of j.overrides) if (o && o.options && Array.isArray(o.options.plugins)) o.options.plugins = o.options.plugins.map(abs);
+              // Plugin Tailwind : feuille de style imposee (tailwindcss/theme.css du dossier d installation), sinon il cherche
+              // tailwindcss puis un tailwind.config.* en remontant depuis les dossiers du correctif (code execute).
+              const regle = o => {
+                if (!Array.isArray(o.plugins)) return;
+                const tw = o.plugins.includes("prettier-plugin-tailwindcss");
+                o.plugins = o.plugins.map(abs);
+                if (tw) o.tailwindStylesheet = abs("tailwindcss/theme.css");
+              };
+              regle(j);
+              if (Array.isArray(j.overrides)) for (const o of j.overrides) if (o && o.options) regle(o.options);
               fs.writeFileSync(cfg, JSON.stringify(j) + "\n");
             ' "$CFG" "$ENVDIR" ) 2>/dev/null; then
               echo "::warning::Prettier ($DIR) : plugin introuvable dans le dossier d'installation ; saute."
@@ -580,6 +588,12 @@ jobs:
             fi
           done
           [ "$NB_PRET" -gt 0 ] || RESUME="$RESUME Prettier non execute (absent de la base, echec ou rien a formater)."
+          # Defense en profondeur : la liste des fichiers de l'index doit etre exactement celle controlee avant la mise en forme.
+          git -c core.quotePath=false diff --cached --no-renames --name-only | LC_ALL=C sort > "$RUNNER_TEMP/touches-apres.txt"
+          LC_ALL=C sort "$RUNNER_TEMP/touches.txt" > "$RUNNER_TEMP/touches-avant.txt"
+          if ! cmp -s "$RUNNER_TEMP/touches-avant.txt" "$RUNNER_TEMP/touches-apres.txt"; then
+            echo "::error::La liste des fichiers a change pendant la mise en forme ; correctif refuse."; exit 1
+          fi
           # Recalcul du correctif a partir de l'arbre mis en forme (memes options que l'etape du coder).
           if [ -s "$RUNNER_TEMP/forme-texte.txt" ]; then
             xargs -d '\n' git -c core.fsmonitor=false -c core.hooksPath=/dev/null add -- < "$RUNNER_TEMP/forme-texte.txt"
