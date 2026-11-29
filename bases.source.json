@@ -3,16 +3,16 @@
   "source": "bases-source",
   "commit": "non-publie",
   "fichiers": {
-    "1-cibles.md": "0179ce7b75ff4a825485898388092da6462dc50dcb7af6139407e193e96944ba",
-    "2-tailles.md": "da182f7e96c6b2fad0943c13ac9e1b07298144d1d7af030428f147e3801b1617",
-    "3-sujets.md": "1a52a662c58ecb41ac03b4a7d2cb8e08f53ef2297c10dd2d8cb2f4840aa46ad1",
-    "4-cas-d-usage.md": "fc661599909df0a65b3ac5f486412254d4b77a7f45df836ddc0c8992017a4771",
-    "5-formats.md": "61549b56c286b0c70445a44526c51f557b6d150a56f3de65c08ee37aead7996c",
-    "6-reseaux.md": "61f3857902be88c4757ecb366b93395af80e00c09c506b7cceda77162f62f9f2",
-    "7-appels.md": "145bbdb4c19caf3fabd494f4c00be132d45e6d65a020e3a1645f138aae6ad3ed",
-    "8-voix-et-interdits.md": "cbb0a4ba92565db84bd5411a22171206e19b14938fea55b86751a29438d214de",
-    "9-accroches.md": "abc4bbc35187417f39093edaa917c3b56940de3690ce68da5b45879b5de59caa"
+    "1-cibles.md": "e14d9896a4161fc9460a27133bcda3b8c58ade4b5639cca7bf521b491fd1666e",
+    "2-tailles.md": "24880258cd024c5cf02d973a2bfbbfb81b13cb7ce823366ad67c14391f72ab0b",
+    "3-sujets.md": "3aa89a17ddc44fd52d36e6f5e5ac6bb68a1972affca5c66b28ed6f8107974560",
+    "4-cas-d-usage.md": "5ea869379c3cee942b769d3a64c73f305d8fca81feb4d9085511007ec293abc9",
+    "5-formats.md": "30fb8195be5b3aee6e981c12a11e73a8648636762465a48ad6ca0779f017f581",
+    "6-reseaux.md": "892c6ce71ff01dae8d9caa9a2c0e8d39e5a4dcabeb4e7fc0486f15fc066f0700",
+    "7-appels.md": "d29ed149246fe6130d5c8b3a540494c5291239947ffef37a22300b3832b95173",
+    "8-voix-et-interdits.md": "0437b3cee78794e5b136ee652b0f762f43cd489477dd2da568612f5a2259269a",
+    "9-accroches.md": "c637837d7725ffdc6c449c4cdda7a4588b6cdbf6dea142b9f05d3eb8af290c33"
   },
-  "empreinte": "e4c48009926f9d67ffbb01f43e16caa94f9facd79fcf17b12d3c1dfb9ae82e59",
-  "synchronise_le": "2026-10-17T23:23:17.841Z"
+  "empreinte": "11a737df217f362a65c15ffe5461ae146960b2aeedc674a68fe43c38407e968d",
+  "synchronise_le": "2026-11-29T11:38:14.343Z"
 }
