@@ -131,6 +131,7 @@ export function FormulairePlafond({ allumeInitial, initial, resume }: { allumeIn
           <p className="font-semibold">Avant d&apos;allumer</p>
           <p>{resume.replace("{plafond}", saisie)}</p>
           <p>Après « Oui, allumer », vous aurez encore 10 secondes pour annuler.</p>
+          <p>Pendant l&apos;envoi, « Tout arrêter » reste toujours disponible.</p>
           <Annulable libelle="Oui, allumer" message="Allumage envoyé au Studio dans 10 s." action={allumer} className="bouton" surDecompte={setVerrou} annulerSiQuitte />
           <button type="button" className="inline-flex min-h-11 items-center font-semibold underline" disabled={fige} onClick={() => setEnResume(false)}>
             Revenir

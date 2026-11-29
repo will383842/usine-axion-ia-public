@@ -37,6 +37,8 @@ const FICHIERS_JOSE = new Set(["src/lib/jeton-session.ts"]);
 const MODULES_OUTILS = new Set([
   "vitest", "vitest/config", "eslint/config", "eslint-config-next/core-web-vitals", "eslint-config-next/typescript", "typescript", "readline",
 ]);
+/** Essais autorisés à nommer la chaîne « fetch » (pour simuler la passerelle réelle) : jamais d'appel réseau ailleurs. */
+const FICHIERS_ESSAI_CHAINE_F = new Set(["tests/plafond-automatique.test.ts"]);
 /** Seuls fichiers qui lancent un processus (git) ; scripts/ecrire-temoin-bases.mjs lit le commit de la source des bases (voir CLAUDE.md). */
 const FICHIERS_PROCESSUS = new Set(["scripts/garde.mjs", "scripts/ecrire-temoin-bases.mjs", "tests/porte.test.ts", "tests/lien-suivi.test.ts", "tests/deploiement/recevoir-image-execution.test.ts", "tests/sauvegarde.test.ts"]);
 
@@ -222,7 +224,7 @@ export function fautesSortantes(fichier, texte) {
     if (ts.isElementAccessExpression(n) && litteral(n.argumentExpression) && MEMBRES_INTERDITS.has(n.argumentExpression.text)) faute(n, `accès « ${n.argumentExpression.text} » interdit`);
     if (litteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) {
       if (HOTES_INTERDITS.test(n.text)) faute(n, "Zernio et Waalaxy sont interdits à l'Usine");
-      if (!passerelle && MOT_F.test(n.text)) faute(n, `chaîne « ${F} » hors de src/passerelles/`);
+      if (!passerelle && !FICHIERS_ESSAI_CHAINE_F.has(fichier) && MOT_F.test(n.text)) faute(n, `chaîne « ${F} » hors de src/passerelles/`);
     }
 
     // Modules : tout ce qui charge un module, avec un nom littéral de la liste fermée.
