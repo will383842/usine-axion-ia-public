@@ -186,7 +186,11 @@ export async function couperAutonomie(): Promise<ResultatPlafond> {
     if (l?.success) plafond = Math.min(l.data.plafond_automatique_cents, PLAFOND_AUTO_MAX_CENTS);
     else plafond = (await lirePlafondAutomatique())?.plafond_cents ?? 0;
   } catch {
-    plafond = (await lirePlafondAutomatique())?.plafond_cents ?? 0;
+    try {
+      plafond = (await lirePlafondAutomatique())?.plafond_cents ?? 0;
+    } catch {
+      plafond = 0; // base en panne pendant le repli : on coupe quand même, avec 0 par défaut
+    }
   }
   try {
     return await envoyerAutonomie({ actif: false, plafondCents: plafond }, { extinction: true });

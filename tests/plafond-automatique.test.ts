@@ -271,7 +271,7 @@ describe.skipIf(!url)("plafond automatique · en base, avec une doublure du Stud
     lireAutonomieDuStudio.mockResolvedValue(lu(3500));
     await couperAutonomie();
     expect(reglerPlafondDuStudio).toHaveBeenLastCalledWith(false, 3500);
-    lireAutonomieDuStudio.mockResolvedValue(lu(PLAFOND_AUTO_MAX_CENTS));
+    lireAutonomieDuStudio.mockResolvedValue(lu(PLAFOND_AUTO_MAX_CENTS + 5000)); // lu au-dessus du maximum : doit être borné
     await couperAutonomie();
     expect(reglerPlafondDuStudio).toHaveBeenLastCalledWith(false, PLAFOND_AUTO_MAX_CENTS);
     await envoyerAutonomie({ actif: false, plafondCents: 1234 }); // dernier réglage noté : 12,34 €
@@ -300,7 +300,7 @@ describe.skipIf(!url)("plafond automatique · en base, avec une doublure du Stud
 
   it("passerelle réelle : la lecture envoie POST avec le corps exactement {\"contrat\":2}, sans redirection", async () => {
     const appels: { url: string; init: RequestInit }[] = [];
-    vi.stubGlobal(["fe", "tch"].join(""), async (url: string, init: RequestInit) => {
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
       appels.push({ url, init });
       return new Response(JSON.stringify({ automatique: false }), { status: 200 });
     });
