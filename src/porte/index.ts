@@ -112,8 +112,8 @@ async function lisibles(lignes: ReturnType<typeof tirer>["lignes"], bases: Bases
     parCode<{ code: string; nom: string | null }>("SELECT code, nom FROM taille WHERE code = ANY($1)", unique(lignes.map((l) => l.taille))),
     parCode<{ code: string; nom: string | null }>("SELECT code, nom FROM service WHERE code = ANY($1)", unique(lignes.map((l) => l.service))),
     parCode<{ code: string; dite: string | null; scene_avant: string | null }>("SELECT code, dite, scene_avant FROM douleur WHERE code = ANY($1)", unique(lignes.map((l) => l.douleur))),
-    parCode<{ code: string; titre: string | null; probleme: string | null; ce_que_ca_change: string | null; sujet: string | null; sujet_titre: string | null }>(
-      "SELECT c.code, c.titre, c.probleme, c.ce_que_ca_change, c.sujet, s.titre AS sujet_titre FROM cas_usage c LEFT JOIN sujet s ON s.code = c.sujet WHERE c.code = ANY($1)",
+    parCode<{ code: string; titre: string | null; probleme: string | null; ce_que_ca_change: string | null; accroche: string | null; offre: string | null; mot_cle: string | null; intention: string | null; reponse_citable: string | null; sujet: string | null; sujet_titre: string | null }>(
+      "SELECT c.code, c.titre, c.probleme, c.ce_que_ca_change, c.accroche, c.offre, c.mot_cle, c.intention, c.reponse_citable, c.sujet, s.titre AS sujet_titre FROM cas_usage c LEFT JOIN sujet s ON s.code = c.sujet WHERE c.code = ANY($1)",
       unique(lignes.map((l) => l.cas_usage)),
     ),
     parCode<{ code: string; titre: string | null; ce_qui_change_pour_un_dirigeant: string | null; source: string | null }>(
@@ -147,7 +147,7 @@ async function lisibles(lignes: ReturnType<typeof tirer>["lignes"], bases: Bases
       taille: l.taille ? { code: l.taille, libelle: tailles.get(l.taille)?.nom ?? null } : null,
       service: l.service ? { code: l.service, libelle: services.get(l.service)?.nom ?? null } : null,
       douleur: l.douleur ? { code: l.douleur, dite: douleurs.get(l.douleur)?.dite ?? null, scene_avant: douleurs.get(l.douleur)?.scene_avant ?? null } : null,
-      cas_usage: l.cas_usage ? { code: l.cas_usage, titre: c?.titre ?? null, probleme: c?.probleme ?? null, ce_que_ca_change: c?.ce_que_ca_change ?? null } : null,
+      cas_usage: l.cas_usage ? { code: l.cas_usage, titre: c?.titre ?? null, probleme: c?.probleme ?? null, ce_que_ca_change: c?.ce_que_ca_change ?? null, accroche: c?.accroche ?? null, offre: c?.offre ?? null, mot_cle: c?.mot_cle ?? null, intention: c?.intention ?? null, reponse_citable: c?.reponse_citable ?? null } : null,
       sujet: c?.sujet ? { code: c.sujet, titre: c.sujet_titre } : null,
       actualite: l.actualite ? { code: l.actualite, titre: a?.titre ?? null, ce_qui_change: a?.ce_qui_change_pour_un_dirigeant ?? null, source: a?.source ?? null } : null,
       format: { code: l.format, libelle: formats.get(l.format)?.nom ?? null },

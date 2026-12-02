@@ -51,7 +51,7 @@ Réponse :
     "metier": { "code": "…", "libelle": "…", "secteur": "…" },
     "taille": { "code": "PME", "libelle": "…" }, "service": { "code": "audit", "libelle": "…" },
     "douleur": { "code": "…", "dite": "…", "scene_avant": "…" },
-    "cas_usage": { "code": "…", "titre": "…", "probleme": "…", "ce_que_ca_change": "…" },
+    "cas_usage": { "code": "…", "titre": "…", "probleme": "…", "ce_que_ca_change": "…", "accroche": "…", "offre": "…", "mot_cle": "…", "intention": "…", "reponse_citable": "…" },
     "sujet": { "code": "a.audit", "titre": "…" },
     "actualite": null,
     "format": { "code": "tableau-anime", "libelle": "Tableau animé" },
@@ -59,6 +59,8 @@ Réponse :
     "fins": { "instagram": { "appel": "fin-if-question", "type": "question", "objectif": "QUESTION", "dit": "…", "ecran": "…", "mot": null } }
   } ] }
 ```
+
+Les champs `accroche`, `offre`, `mot_cle`, `intention` et `reponse_citable` du `cas_usage` sont optionnels : chacun est un texte, ou `null` quand le cas ne le porte pas (un lecteur doit accepter leur absence). `intention` est l'une de `comment_faire`, `cout`, `comparer`, `probleme`, `decision`.
 
 Une nouveauté (famille « Actualités ») a `metier`, `taille`, `service`, `douleur`, `cas_usage` à `null` et `actualite` rempli.
 Moins de lignes que demandé : `pourquoi` dit pourquoi, par métier (`metier: null` = pour toute la demande).
