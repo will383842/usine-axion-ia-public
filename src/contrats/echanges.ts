@@ -17,6 +17,8 @@ export const TABLES_BASES_IMPORTEES = TABLES_BASES.filter((t) => t !== "compte")
 export const COLONNES_COMMUNES = ["code", "etat", "version", "origine", "source", "valide_le"] as const;
 /** Tables qui portent `calcule` : la liste des champs remplis par calcul, jamais relus (à montrer à Will). */
 export const TABLES_AVEC_CALCULE = ["metier", "douleur", "cas_usage"] as const;
+/** Intentions possibles d'un cas d'usage (colonne facultative `intention`). */
+export const INTENTIONS_CAS = ["comment_faire", "cout", "comparer", "probleme", "decision"] as const;
 /** Séparateur des listes dans les bases. */
 export const SEPARATEUR_LISTE = ";";
 

@@ -11,7 +11,7 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { utiliserPool } from "@/lib/base";
 import { jouerMigrations, listerMigrations, dossierMigrations } from "@/lib/migrations";
-import { COLONNES_BASES, COLONNES_PROPRES_BASES, COLONNES_TECHNIQUES_BASES, COLONNES_USINE, type NomTableBase } from "@/donnees/schema";
+import { COLONNES_BASES, COLONNES_FACULTATIVES_BASES, COLONNES_PROPRES_BASES, COLONNES_TECHNIQUES_BASES, COLONNES_USINE, type NomTableBase } from "@/donnees/schema";
 import { TABLES_BASES } from "@/contrats";
 
 const url = process.env.DATABASE_URL;
@@ -58,7 +58,9 @@ describe.skipIf(!url)("migrations", () => {
     const enBase = new Map<string, string[]>();
     for (const l of r.rows) enBase.set(l.table_name, [...(enBase.get(l.table_name) ?? []), l.column_name]);
     for (const t of Object.keys(COLONNES_BASES) as NomTableBase[]) {
-      expect(enBase.get(t), t).toEqual([...COLONNES_BASES[t], ...(COLONNES_PROPRES_BASES[t] ?? []), ...COLONNES_TECHNIQUES_BASES]);
+      const facultatives: readonly string[] = COLONNES_FACULTATIVES_BASES[t] ?? [];
+      const deBase = COLONNES_BASES[t].filter((c) => !facultatives.includes(c));
+      expect(enBase.get(t), t).toEqual([...deBase, ...(COLONNES_PROPRES_BASES[t] ?? []), ...COLONNES_TECHNIQUES_BASES, ...facultatives]);
     }
     for (const [t, colonnes] of Object.entries(COLONNES_USINE)) expect(enBase.get(t), t).toEqual([...colonnes]);
     for (const t of TABLES_BASES) expect(enBase.has(t), t).toBe(true);

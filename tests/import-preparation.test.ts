@@ -194,3 +194,38 @@ describe("import des bases · règles de lecture (contrat § 2)", () => {
     expect(p.tables.find((t) => t.table === "actualite")?.lignes.map((l) => l.perime_le)).toEqual(["2026-10-17", null]);
   });
 });
+
+describe("import des bases · colonnes facultatives de cas_usage", () => {
+  const FACULTATIVES = ["mot_cle", "intention", "reponse_citable"];
+  /** Retire les trois colonnes facultatives (dernières du tableau) : un ancien fichier. */
+  function sansFacultatives(f: FichierBase): FichierBase {
+    const texte = f.texte
+      .split("\n")
+      .map((l) => (l.startsWith("|") ? l.replace(/(\|[^|]*){3}\|$/, "|") : l))
+      .join("\n");
+    return { ...f, texte };
+  }
+
+  it("un ancien fichier sans les trois colonnes passe, leurs valeurs sont null", () => {
+    const ancien = sansFacultatives(cas([casOk]));
+    expect(ancien.texte).not.toMatch(/mot_cle/);
+    const p = preparer([cibles(), sujets, ancien]);
+    expect(p.fichiersRefuses).toEqual([]);
+    const l = p.tables.find((t) => t.table === "cas_usage")?.lignes[0] ?? {};
+    for (const c of FACULTATIVES) expect(l[c]).toBeNull();
+  });
+
+  it("un fichier avec les trois colonnes les garde", () => {
+    const p = preparer([cibles(), sujets, cas([{ ...casOk, mot_cle: "devis", intention: "cout", reponse_citable: "Une réponse." }])]);
+    expect(p.fichiersRefuses).toEqual([]);
+    expect(p.tables.find((t) => t.table === "cas_usage")?.lignes[0]).toMatchObject({ mot_cle: "devis", intention: "cout", reponse_citable: "Une réponse." });
+  });
+
+  it("refuse une intention hors liste, et une colonne en trop reste refusée", () => {
+    const p = preparer([cibles(), sujets, cas([{ ...casOk, intention: "au_hasard" }])]);
+    expect(refus(p, "4-cas-d-usage.md").join()).toMatch(/intention « au_hasard » hors liste/);
+    const trop = cas([casOk]);
+    const q = preparer([cibles(), sujets, { ...trop, texte: trop.texte.replace("| mot_cle |", "| mot_cle | inconnue |").replace(/\n\|---/, "\n|---|---").replace(/(\n\| [^\n]*)\|\n/g, "$1| x |\n") }]);
+    expect(refus(q, "4-cas-d-usage.md").join()).toMatch(/colonnes inconnues inconnue/);
+  });
+});
