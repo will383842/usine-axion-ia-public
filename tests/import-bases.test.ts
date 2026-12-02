@@ -145,4 +145,25 @@ describe.skipIf(!url)("import des bases", () => {
     for (const f of formats) expect([f, statuts.get(f)]).toEqual([f, "actif"]);
     expect(formats.has("facecam-animee") || formats.has("image-video")).toBe(false);
   }, 60_000);
+
+  it("un ancien fichier sans les 3 colonnes de cas_usage s'importe ; avec elles, un second passage ne change rien", async () => {
+    const complet = fichiers.find((f) => f.nom === "4-cas-d-usage.md")!;
+    const ancien = complet.texte.split("\n").map((l) => (l.startsWith("|") ? l.replace(/(\|[^|]*){3}\|\s*$/, "|") : l)).join("\n");
+    expect(ancien).not.toMatch(/reponse_citable/);
+    const r1 = await importerBases(remplacer("4-cas-d-usage.md", complet.texte, ancien));
+    expect(r1.fichiersRefuses).toEqual([]);
+    expect(await compter("cas_usage", "mot_cle IS NOT NULL OR intention IS NOT NULL OR reponse_citable IS NOT NULL")).toBe(0);
+    const r2 = await importerBases(fichiers);
+    expect(r2.fichiersRefuses).toEqual([]);
+    expect(await compter("cas_usage", "intention = 'comment_faire' AND mot_cle IS NOT NULL AND reponse_citable IS NOT NULL")).toBe(2);
+    const r3 = await importerBases(fichiers);
+    const cas = r3.tables.find((t) => t.table === "cas_usage")!;
+    expect([cas.ajoutees, cas.mises_a_jour, cas.retirees]).toEqual([0, 0, 0]);
+  });
+
+  it("refuse le fichier des cas quand l'intention est hors liste", async () => {
+    const r = await importerBases(remplacer("4-cas-d-usage.md", "| comment_faire |", "| au_hasard |"));
+    expect(r.fichiersRefuses.map((f) => f.fichier)).toContain("4-cas-d-usage.md");
+    await importerBases(fichiers);
+  });
 });

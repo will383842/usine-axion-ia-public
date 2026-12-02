@@ -11,7 +11,7 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { utiliserPool } from "@/lib/base";
 import { jouerMigrations, listerMigrations, dossierMigrations } from "@/lib/migrations";
-import { COLONNES_BASES, COLONNES_PROPRES_BASES, COLONNES_TECHNIQUES_BASES, COLONNES_USINE, type NomTableBase } from "@/donnees/schema";
+import { COLONNES_BASES, COLONNES_FACULTATIVES_BASES, COLONNES_PROPRES_BASES, COLONNES_TECHNIQUES_BASES, COLONNES_USINE, type NomTableBase } from "@/donnees/schema";
 import { TABLES_BASES } from "@/contrats";
 
 const url = process.env.DATABASE_URL;
@@ -58,7 +58,9 @@ describe.skipIf(!url)("migrations", () => {
     const enBase = new Map<string, string[]>();
     for (const l of r.rows) enBase.set(l.table_name, [...(enBase.get(l.table_name) ?? []), l.column_name]);
     for (const t of Object.keys(COLONNES_BASES) as NomTableBase[]) {
-      expect(enBase.get(t), t).toEqual([...COLONNES_BASES[t], ...(COLONNES_PROPRES_BASES[t] ?? []), ...COLONNES_TECHNIQUES_BASES]);
+      const facultatives: readonly string[] = COLONNES_FACULTATIVES_BASES[t] ?? [];
+      const deBase = COLONNES_BASES[t].filter((c) => !facultatives.includes(c));
+      expect(enBase.get(t), t).toEqual([...deBase, ...(COLONNES_PROPRES_BASES[t] ?? []), ...COLONNES_TECHNIQUES_BASES, ...facultatives]);
     }
     for (const [t, colonnes] of Object.entries(COLONNES_USINE)) expect(enBase.get(t), t).toEqual([...colonnes]);
     for (const t of TABLES_BASES) expect(enBase.has(t), t).toBe(true);
@@ -109,7 +111,7 @@ describe.skipIf(!url)("migrations", () => {
       const dernierAvant = (await q.query("SELECT jour::text, compte, genere_le FROM agregat_crm_dernier ORDER BY jour, compte")).rows;
       expect(avant).toHaveLength(3);
 
-      expect((await jouerMigrations(q)).jouees).toEqual(["032-agregats-reseau-cle.sql", "033-calendrier-etat-proposition.sql", "034-interrupteur-tout-arreter.sql", "035-releve-historique.sql", "036-commandes-studio.sql", "037-interrupteur-planification.sql", "038-interrupteur-plafond-ecran.sql", "039-sur-le-site.sql", "040-interrupteurs-manquants.sql", "041-interrupteur-second-code.sql", "042-second-code-courriel.sql", "043-compte-des-lignes.sql", "044-deja-fabrique-vise.sql", "045-interrupteur-comptes.sql", "046-diffuseur-neutre.sql", "047-interrupteur-semaine-carrousels.sql", "048-tutoriels-reserve.sql", "049-tutoriels-commande-pause.sql", "050-ecran-autonomie.sql"]);
+      expect((await jouerMigrations(q)).jouees).toEqual(["032-agregats-reseau-cle.sql", "033-calendrier-etat-proposition.sql", "034-interrupteur-tout-arreter.sql", "035-releve-historique.sql", "036-commandes-studio.sql", "037-interrupteur-planification.sql", "038-interrupteur-plafond-ecran.sql", "039-sur-le-site.sql", "040-interrupteurs-manquants.sql", "041-interrupteur-second-code.sql", "042-second-code-courriel.sql", "043-compte-des-lignes.sql", "044-deja-fabrique-vise.sql", "045-interrupteur-comptes.sql", "046-diffuseur-neutre.sql", "047-interrupteur-semaine-carrousels.sql", "048-tutoriels-reserve.sql", "049-tutoriels-commande-pause.sql", "050-ecran-autonomie.sql", "051-cas-usage-enrichi.sql"]);
 
       // (a) mêmes nombres de lignes dans les nouvelles tables
       expect((await q.query("SELECT count(*)::int AS n FROM agregat_crm")).rows[0].n).toBe(3);

@@ -15,7 +15,7 @@ export const COLONNES_BASES = {
   famille: ["code", "nom", "suivi", "rythme_cible", "public", "toujours_valide_par_will", "dans_les_lots", "etat", "version", "origine", "source", "valide_le"],
   sujet: ["code", "famille", "titre", "de_quoi", "public", "nourri_par", "serie_studio", "types_contenu", "interdits_propres", "actif", "etat", "version", "origine", "source", "valide_le"],
   actualite: ["code", "titre", "ce_qui_change_pour_un_dirigeant", "source", "date_source", "perime_le", "retenue", "etat", "version", "origine", "valide_le"],
-  cas_usage: ["code", "numero", "cible", "service", "sorte", "titre", "probleme", "etapes", "ce_que_ca_change", "reste_humain", "douleurs", "posture", "faits", "offre", "sujet", "formats_conseilles", "phare", "accroche", "appuye_sur", "cas_origine", "calcule", "etat", "version", "origine", "source", "valide_le"],
+  cas_usage: ["code", "numero", "cible", "service", "sorte", "titre", "probleme", "etapes", "ce_que_ca_change", "reste_humain", "douleurs", "posture", "faits", "offre", "sujet", "formats_conseilles", "phare", "accroche", "appuye_sur", "cas_origine", "calcule", "etat", "version", "origine", "source", "valide_le", "mot_cle", "intention", "reponse_citable"],
   format_video: ["code", "code_classement", "nom", "statut", "tournage", "duree", "reseaux_conseilles", "squelette", "en_lot", "etat", "version", "origine", "source", "valide_le"],
   format_autre: ["code", "proprietaire", "squelette", "longueur_min", "longueur_max", "contient_appel", "validation", "etat_service", "etat", "version", "origine", "source", "valide_le"],
   publication: ["code", "reseau", "type", "ratio", "duree_conseillee", "duree_max", "accroche", "legende_max", "legende_visible", "mots_diese", "lien_cliquable", "premier_commentaire", "mot_permis", "rythme_max_semaine", "ecart_min_h", "publieur", "lu_le", "relire", "etat", "version", "origine", "source", "valide_le"],
@@ -30,6 +30,8 @@ export type NomTableBase = keyof typeof COLONNES_BASES;
 
 /** Colonnes ajoutées par l'Usine à chaque table des bases. `metier.allume` : posé par Will, jamais par l'import. */
 export const COLONNES_TECHNIQUES_BASES = ["importe_le", "cree_le", "modifie_le"] as const;
+/** Colonnes d'une table des bases qu'un fichier peut omettre : absentes, elles valent null. */
+export const COLONNES_FACULTATIVES_BASES: Partial<Record<NomTableBase, readonly string[]>> = { cas_usage: ["mot_cle", "intention", "reponse_citable"] };
 export const COLONNES_PROPRES_BASES: Partial<Record<NomTableBase, readonly string[]>> = { metier: ["allume"] };
 
 /** Tables de l'Usine. */

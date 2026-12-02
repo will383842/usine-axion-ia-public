@@ -6,8 +6,8 @@
  * ligne refusée est introuvable).
  * Refus d'une seule ligne : `source` absente alors que `origine = repris`.
  */
-import { TABLES_BASES_IMPORTEES } from "@/contrats";
-import { COLONNES_BASES, type NomTableBase } from "@/donnees/schema";
+import { INTENTIONS_CAS, TABLES_BASES_IMPORTEES } from "@/contrats";
+import { COLONNES_BASES, COLONNES_FACULTATIVES_BASES, type NomTableBase } from "@/donnees/schema";
 import { lireTables } from "./lecteur";
 import { casOrigine, cibleAppel, lireEtat, lireListe, sourceManquante } from "./regles";
 
@@ -90,7 +90,8 @@ function lireFichier(f: FichierBase, ignorees: Set<string>): FichierLu {
     }
     const table = t.nom as NomTableBase;
     const attendues: readonly string[] = COLONNES_BASES[table];
-    const manquantes = attendues.filter((c) => !t.entetes.includes(c));
+    const facultatives: readonly string[] = COLONNES_FACULTATIVES_BASES[table] ?? [];
+    const manquantes = attendues.filter((c) => !t.entetes.includes(c) && !facultatives.includes(c));
     const enTrop = t.entetes.filter((c) => !attendues.includes(c));
     const doubles = t.entetes.filter((c, i) => t.entetes.indexOf(c) !== i);
     if (manquantes.length || enTrop.length || doubles.length) {
@@ -109,6 +110,7 @@ function lireFichier(f: FichierBase, ignorees: Set<string>): FichierLu {
         continue;
       }
       const brute: LigneBase = {};
+      for (const c of facultatives) brute[c] = null;
       t.entetes.forEach((c, i) => (brute[c] = l.valeurs[i] === "" ? null : l.valeurs[i]));
       lignes.push({ numero: l.numero, brute });
     }
@@ -127,6 +129,9 @@ function lireFichier(f: FichierBase, ignorees: Set<string>): FichierLu {
       if (avant !== undefined) lu.raisons.push(`table ${table} : code en double « ${code} » (lignes ${avant} et ${numero})`);
       else vus.set(code, numero);
       if (!lireEtat(brute.etat ?? "")) lu.raisons.push(`table ${table}, ligne ${numero} : état « ${brute.etat ?? ""} » hors liste`);
+      if (table === "cas_usage" && brute.intention && !(INTENTIONS_CAS as readonly string[]).includes(brute.intention)) {
+        lu.raisons.push(`table ${table}, ligne ${numero} : intention « ${brute.intention} » hors liste`);
+      }
     }
   }
   return lu;
