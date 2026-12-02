@@ -97,7 +97,18 @@ export interface SujetPropose {
   taille: { code: string; libelle: string | null } | null;
   service: { code: string; libelle: string | null } | null;
   douleur: { code: string; dite: string | null; scene_avant: string | null } | null;
-  cas_usage: { code: string; titre: string | null; probleme: string | null; ce_que_ca_change: string | null } | null;
+  cas_usage: {
+    code: string;
+    titre: string | null;
+    probleme: string | null;
+    ce_que_ca_change: string | null;
+    /** Champs optionnels : absents ou `null` quand le cas ne les porte pas. */
+    accroche?: string | null;
+    offre?: string | null;
+    mot_cle?: string | null;
+    intention?: string | null;
+    reponse_citable?: string | null;
+  } | null;
   sujet: { code: string; titre: string | null } | null;
   actualite: { code: string; titre: string | null; ce_qui_change: string | null; source: string | null } | null;
   format: { code: string; libelle: string | null };

@@ -158,7 +158,7 @@ describe.skipIf(!url)("porte · en base", () => {
       for (const s of SERVICES) {
         await p.query("INSERT INTO douleur (code, cible, services, dite, etat) VALUES ($1, $2, $3, 'Une douleur dite.', 'valide')", [`${code}.d${SERVICES.indexOf(s) + 1}`, code, s]);
         for (const k of [1, 2]) {
-          await p.query("INSERT INTO cas_usage (code, cible, service, titre, source, etat) VALUES ($1, $2, $3, $4, $5, 'valide')", [`${code}.${s}.c0${k}`, code, s, `Cas ${k}`, k === 1 ? "https://exemple.example.com/source" : null]);
+          await p.query("INSERT INTO cas_usage (code, cible, service, titre, source, etat, mot_cle) VALUES ($1, $2, $3, $4, $5, 'valide', $6)", [`${code}.${s}.c0${k}`, code, s, `Cas ${k}`, k === 1 ? "https://exemple.example.com/source" : null, k === 1 ? "DEVIS" : null]);
         }
       }
     }
@@ -224,6 +224,8 @@ describe.skipIf(!url)("porte · en base", () => {
     for (const l of r.lignes) {
       expect(l.metier).toEqual({ code: "essai.eteint", libelle: "Métier essai.eteint", secteur: "Secteur d'essai" });
       expect(l.cas_usage?.titre).toMatch(/^Cas [12]$/);
+      expect(l.cas_usage?.mot_cle ?? null).toBe(l.cas_usage?.titre === "Cas 1" ? "DEVIS" : null);
+      expect(l.cas_usage?.reponse_citable ?? null).toBeNull();
       expect(l.douleur?.dite).toBe("Une douleur dite.");
       expect(l.format).toEqual({ code: "tableau-anime", libelle: "Tableau animé" });
       expect(l.accroche.modele).toBe("Un modèle.");

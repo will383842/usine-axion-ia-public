@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { lireTables } from "@/import/lecteur";
 import { controler, type ContexteControle, type InterditControle } from "@/lots/controle";
-import { paquet, type FichePaquet, type LignePaquet } from "@/lots/paquet";
+import { paquet, paquetControle, type FichePaquet, type LignePaquet } from "@/lots/paquet";
 import { finPaquet, type Paquet, type Reseau } from "@/contrats";
 
 // Les interdits sont ceux des bases fictives de tests/fixtures-bases/ (les vraies bases ne sont pas dans le dépôt public).
@@ -234,5 +234,23 @@ describe("paquet · fin comme le studio", () => {
 
   it("un ancien paquet stocké avec le type « mot » est lu comme « commentaire »", () => {
     expect(finPaquet.parse({ type: "mot", mot: "GUIDE" })).toEqual({ type: "commentaire", mot: "GUIDE" });
+  });
+});
+
+describe("paquet · accroche du cas avec un nombre", () => {
+  it("une accroche « 18 heures » donne un paquet sans accroche qui passe le contrôle", () => {
+    const f = fiche({ cas: { titre: "La relance des pièces manquantes", accroche: "Elle part à 18 heures." } });
+    expect(controler(paquet(ligne, f), contexte()).ok).toBe(false);
+    const r = paquetControle(ligne, f, contexte());
+    expect(r.controle.ok).toBe(true);
+    expect(r.paquet.sujet).not.toMatch(/18 heures/);
+  });
+  it("une accroche sans nombre est gardée", () => {
+    const r = paquetControle(ligne, fiche({ cas: { titre: "La relance", accroche: "Vous écrivez la même relance." } }), contexte());
+    expect(r.controle.ok).toBe(true);
+    expect(r.paquet.sujet).toMatch(/même relance/);
+  });
+  it("un cas sans accroche (null) fonctionne toujours", () => {
+    expect(paquetControle(ligne, fiche({ cas: { titre: "La relance", accroche: null } }), contexte()).controle.ok).toBe(true);
   });
 });

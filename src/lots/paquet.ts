@@ -150,9 +150,23 @@ export async function paquetsDuLot(lignes: readonly LotLigne[]): Promise<PaquetD
       finsAuMot,
       mot: leMot ? { mot: branche ?? leMot.mot, cadeau: leMot.cadeau } : null,
     };
-    const p = paquet(ligne, fiche);
-    return { ligne, paquet: p, controle: controler(p, { interdits, reseaux: ligne.reseaux, comptes: duCompte, motsBranches, public: ligne.public as ContexteControle["public"] }) };
+    const { paquet: p, controle } = paquetControle(ligne, fiche, { interdits, reseaux: ligne.reseaux, comptes: duCompte, motsBranches, public: ligne.public as ContexteControle["public"] });
+    return { ligne, paquet: p, controle };
   });
+}
+
+/**
+ * Le paquet et son contrôle. Si le contrôle refuse le champ « sujet » alors que le cas a une accroche
+ * (par exemple un nombre dans l'accroche), le paquet est refait sans accroche et ce second paquet est gardé.
+ */
+export function paquetControle(ligne: LignePaquet, fiche: FichePaquet, ctx: ContexteControle): { paquet: Paquet; controle: ResultatControle } {
+  const p = paquet(ligne, fiche);
+  const c = controler(p, ctx);
+  if (!c.ok && fiche.cas?.accroche && c.refus.some((r) => r.champ === "sujet")) {
+    const p2 = paquet(ligne, { ...fiche, cas: { ...fiche.cas, accroche: null } });
+    return { paquet: p2, controle: controler(p2, ctx) };
+  }
+  return { paquet: p, controle: c };
 }
 
 /** Les champs du paquet dans l'ordre de l'écran du studio, avec leur libellé et le texte à copier. */
